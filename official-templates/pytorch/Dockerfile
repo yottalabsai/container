@@ -8,8 +8,8 @@ FROM ${BASE_IMAGE}
 # Note: use full version number (python.org does not have tarballs for short versions like 3.11)
 ARG PYTHON_VERSION="3.11.14"
 
-# PyTorch 2.9: using nightly cu128
-ARG TORCH="torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128"
+# PyTorch 2.9.0 + cu128. Keep torchvision and torchaudio on the matching release.
+ARG TORCH="torch==2.9.0+cu128 torchvision==0.24.0+cu128 torchaudio==2.9.0+cu128 --index-url https://download.pytorch.org/whl/cu128"
 
 ARG NCCL_TESTS_VERSION="v2.13.11"
 
@@ -22,7 +22,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     SHELL=/bin/bash \
     PATH=/opt/conda/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/bin:$PATH \
     LD_LIBRARY_PATH=/usr/local/nvidia/lib64:$LD_LIBRARY_PATH \
-    JUPYTER_PASSWORD=yotta \
     # 问题6: 抑制 pip root 用户警告
     PIP_ROOT_USER_ACTION=ignore \
     # 问题4: uv 默认安装到系统 Python，无需每次加 --system
@@ -93,7 +92,7 @@ RUN set -eux; \
     && rm -rf /var/lib/apt/lists/*
 
 # ===============================
-# PyTorch (nightly cu128)
+# PyTorch 2.9.0 (cu128)
 # ===============================
 RUN python -m pip install --no-cache-dir ${TORCH}
 
@@ -135,15 +134,17 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh && \
 # ===============================
 RUN python -c "import jupyter; import notebook; import jupyterlab; print('jupyter ok')"
 
-# ===============================
-# Configure JupyterLab: auto-login with token (no password prompt)
-# ===============================
+# Token is read when Jupyter starts. An empty value is left unset so
+# authentication is not disabled.
 RUN mkdir -p /root/.jupyter && printf '%s\n' \
-    'c.ServerApp.token = "yotta"' \
+    'import os' \
+    '_token = os.environ.get("JUPYTER_PASSWORD", "")' \
+    'if _token:' \
+    '    c.ServerApp.token = _token' \
+    '    c.NotebookApp.token = _token' \
     'c.ServerApp.password = ""' \
     'c.ServerApp.allow_remote_access = True' \
     'c.ServerApp.allow_origin = "*"' \
-    'c.NotebookApp.token = "yotta"' \
     'c.NotebookApp.password = ""' \
     'c.NotebookApp.allow_remote_access = True' \
     > /root/.jupyter/jupyter_lab_config.py && \

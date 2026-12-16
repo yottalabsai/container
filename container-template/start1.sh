@@ -72,15 +72,19 @@ export_env_vars() {
     echo 'source /etc/rp_environment' >> ~/.bashrc
 }
 
-# Start jupyter lab
+# Start jupyter lab only when the operator supplied a token.
+# Never fall back to a fixed default.
 start_jupyter() {
-    if [ "$JUPYTER_PASSWORD" ]; then
-        echo "Starting Jupyter Lab..."
-        mkdir -p /workspace && \
-        cd / && \
-        nohup python3 -m jupyter lab --allow-root --no-browser --port=8888 --ip=* --FileContentsManager.delete_to_trash=False --ServerApp.terminado_settings='{"shell_command":["/bin/bash"]}' --ServerApp.token=$JUPYTER_PASSWORD --ServerApp.allow_origin=* --ServerApp.preferred_dir=/workspace &> /workspace/jupyter.log &
-        echo "Jupyter Lab started"
+    if [ -z "${JUPYTER_PASSWORD:-}" ]; then
+        echo "JUPYTER_PASSWORD is unset or empty; JupyterLab will not start."
+        return 0
     fi
+
+    echo "Starting Jupyter Lab..."
+    mkdir -p /workspace && \
+    cd / && \
+    nohup python3 -m jupyter lab --allow-root --no-browser --port=8888 --ip=* --FileContentsManager.delete_to_trash=False --ServerApp.terminado_settings='{"shell_command":["/bin/bash"]}' --ServerApp.token="${JUPYTER_PASSWORD}" --ServerApp.allow_origin=* --ServerApp.preferred_dir=/workspace &> /workspace/jupyter.log &
+    echo "Jupyter Lab started"
 }
 
 

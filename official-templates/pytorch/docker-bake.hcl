@@ -15,7 +15,9 @@ target "pytorch290" {
   dockerfile = "Dockerfile"
 
   tags = [
-    "${PUBLISHER}/pytorch:${TAG_SUFFIX}"
+    "${PUBLISHER}/pytorch:2.9.0",
+    "${PUBLISHER}/pytorch:2.9.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04",
+    "${PUBLISHER}/pytorch:${TAG_SUFFIX}",
   ]
 
   contexts = {
@@ -27,6 +29,6 @@ target "pytorch290" {
   args = {
     BASE_IMAGE     = "nvidia/cuda:12.8.1-cudnn-devel-ubuntu22.04"        
     PYTHON_VERSION = "3.11.14"
-    TORCH          = "torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128"
+    TORCH          = "torch==2.9.0+cu128 torchvision==0.24.0+cu128 torchaudio==2.9.0+cu128 --index-url https://download.pytorch.org/whl/cu128"
   }
 }
