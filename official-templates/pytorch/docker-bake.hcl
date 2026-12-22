@@ -12,7 +12,7 @@ group "cuda" {
 
 target "pytorch290" {
   platforms  = ["linux/amd64"]
-  dockerfile = "Dockerfile"
+  dockerfile = "Dockerfile.oob"
 
   tags = [
     "${PUBLISHER}/pytorch:${TAG_SUFFIX}"
